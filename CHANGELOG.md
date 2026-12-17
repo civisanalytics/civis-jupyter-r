@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+# [3.0.2] - 2026-12-17
+
+### Security
+- ca-certificates -> 20261130ubuntu0.22.04.1 or later and certifi -> 2026.10.19 or later, so neither trusts emSign ECC Root CA - G3 or AAA Certificate Services, the two roots that chain to the compromised eMudhra intermediates
+- Built on the 3.0.1 image, so every other package is unchanged
+
 # [3.0.1] - 2024-08-15
 
 ### Fixed
