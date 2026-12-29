@@ -1,42 +1,14 @@
 ARG BUILDPLATFORM=linux/x86_64
-FROM --platform=${BUILDPLATFORM} civisanalytics/datascience-r:6.0.0
-LABEL org.opencontainers.image.authors="support@civisanalytics.com"
+# 3.0.x patch releases layer on 3.0.1 so its R and Python packages stay as they are.
+# setup.R is not run here. The next minor or major release rebuilds from
+# datascience-r 6.0.1 or later (see the v3.0.1 Dockerfile).
+FROM --platform=${BUILDPLATFORM} civisanalytics/civis-jupyter-r:3.0.1@sha256:781576ea6116e2b4fb8da8f97101389f1ff4083bf1886f9690b30fdc40ae4472
 
-ENV DEFAULT_KERNEL=ir \
-    TINI_VERSION=v0.19.0 \
-    CIVIS_JUPYTER_NOTEBOOK_VERSION=2.2.1
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade ca-certificates && \
+    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' ca-certificates)" ge 20261130ubuntu0.22.04.1 && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-RUN DEBIAN_FRONTEND=noninteractive apt-get update -y  && \
-    apt-get install -y --no-install-recommends \
-        wget \
-        fonts-dejavu \
-        gfortran \
-        vim \
-        nano \
-        emacs \
-        gcc  \
-        build-essential \
-        libcurl4 && \
-        apt-get clean -y && \
-        rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-# instead of virtual env, just use python3 as default
-RUN update-alternatives --install /usr/bin/python python /usr/bin/python3 1
-
-# Install Tini
-ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /tini
-RUN chmod +x /tini
-
-RUN pip3 install civis-jupyter-notebook==${CIVIS_JUPYTER_NOTEBOOK_VERSION} && \
-    civis-jupyter-notebooks-install
-
-COPY ./setup.R /setup.R
-RUN Rscript setup.R
-
-EXPOSE 8888
-WORKDIR /root/work
-
-ENTRYPOINT ["/tini", "--"]
-# Hide the banner about Notebook 7 migration
-# (cf. https://discourse.jupyter.org/t/how-to-disable-message-banner-in-notebook-6-5-4/19422/2)
-CMD ["civis-jupyter-notebooks-start", "--NotebookApp.show_banner=False"]
+RUN pip3 install 'certifi>=2026.10.19' && \
+    rm -rf ~/.cache/pip
